@@ -1878,9 +1878,9 @@ function sendOTP() {
     
     // Clear previous reCAPTCHA
     const recaptchaContainer = document.getElementById('recaptcha-container');
-    recaptchaContainer.innerHTML = '<div style="color: white; padding: 10px;">reCAPTCHA loading...</div>';
+    recaptchaContainer.innerHTML = '';
     
-    console.log("Starting OTP process for:", fullPhoneNumber);
+    console.log("Starting OTP for:", fullPhoneNumber);
     
     // Show loading
     const sendBtn = document.querySelector('#authSection button');
@@ -1889,31 +1889,36 @@ function sendOTP() {
     sendBtn.disabled = true;
 
     try {
-        // reCAPTCHA with better error handling
+        // SIMPLIFIED reCAPTCHA - without complex callbacks
         const recaptcha = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-            'size': 'normal',
-            'callback': function(response) {
-                // This will be called when reCAPTCHA is solved
-                console.log("reCAPTCHA solved, sending OTP...");
-                sendOTPAfterRecaptcha(fullPhoneNumber, recaptcha, sendBtn, originalText);
-            },
-            'expired-callback': function() {
-                alert("reCAPTCHA သက်တမ်းကုန်သွားပါပြီ! ထပ်ကြိုးစားပါ။");
-                sendBtn.textContent = originalText;
-                sendBtn.disabled = false;
-            }
+            'size': 'normal'
         });
 
-        // Render reCAPTCHA
+        console.log("reCAPTCHA created, rendering...");
+        
+        // Simple render and send
         recaptcha.render().then(function(widgetId) {
-            console.log("reCAPTCHA rendered successfully");
-            // Now wait for user to solve the reCAPTCHA
-            // The callback above will handle OTP sending
+            console.log("reCAPTCHA rendered, sending OTP...");
+            
+            firebase.auth().signInWithPhoneNumber(fullPhoneNumber, recaptcha)
+                .then(function(result) {
+                    console.log("OTP sent successfully!");
+                    confirmationResult = result;
+                    sendBtn.textContent = originalText;
+                    sendBtn.disabled = false;
+                    alert("✅ OTP ပို့ပြီးပါပြီ! ဖုန်းကိုစစ်ဆေးပါ။");
+                    showOTPInput();
+                })
+                .catch(function(error) {
+                    console.error("OTP send error:", error);
+                    sendBtn.textContent = originalText;
+                    sendBtn.disabled = false;
+                    alert("OTP ပို့ရာမှာမှားယွင်းနေပါတယ်: " + error.message);
+                });
         }).catch(function(error) {
             console.error("reCAPTCHA render error:", error);
             sendBtn.textContent = originalText;
             sendBtn.disabled = false;
-            recaptchaContainer.innerHTML = '<div style="color: red;">reCAPTCHA load မရပါ။ Page refresh လုပ်ကြည့်ပါ။</div>';
             alert("reCAPTCHA ပြသရာမှာပြဿနာရှိနေပါတယ်။");
         });
         
@@ -1921,7 +1926,7 @@ function sendOTP() {
         console.error("reCAPTCHA creation error:", error);
         sendBtn.textContent = originalText;
         sendBtn.disabled = false;
-        alert("reCAPTCHA ဖန်တီးရာမှာပြဿနာရှိနေပါတယ်: " + error.message);
+        alert("reCAPTCHA ဖန်တီးရာမှာပြဿနာရှိနေပါတယ်");
     }
 }
 
